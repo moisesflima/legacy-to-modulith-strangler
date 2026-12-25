@@ -21,7 +21,7 @@
         <!-- Spring Boot 3.2.x compatible with Spring Modulith 1.2.x -->
         <spring-boot.version>3.2.5</spring-boot.version>
         <spring-modulith.version>1.2.3</spring-modulith.version>
-        <springdoc.version>2.3.0</springdoc.version>
+        <springdoc.version>3.3.0</springdoc.version>
 
         <!-- Test dependencies -->
         <testcontainers.version>1.19.7</testcontainers.version>
