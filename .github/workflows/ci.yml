@@ -38,14 +38,14 @@ jobs:
         run: mvn -B verify -Pintegration-tests
 
       - name: Upload Test Reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: legacy-test-reports
           path: legacy-app/target/surefire-reports/
 
       - name: Upload Coverage Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: legacy-coverage
@@ -85,21 +85,21 @@ jobs:
         run: mvn -B test -Dtest=MigrationParityTest
 
       - name: Upload Test Reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: modern-test-reports
           path: modern-app/target/surefire-reports/
 
       - name: Upload Coverage Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: modern-coverage
           path: modern-app/target/site/jacoco/
 
       - name: Upload Modulith Documentation
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: modulith-docs
@@ -189,7 +189,7 @@ jobs:
         run: mvn -B org.owasp:dependency-check-maven:check -pl modern-app
 
       - name: Upload Dependency Check Reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: dependency-check-reports
