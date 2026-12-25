@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suppressions PUBLIC "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+    "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+
+<suppressions>
+    <!-- Suppress all checks for generated files -->
+    <suppress files=".*/generated/.*" checks=".*"/>
+    
+    <!-- Suppress for test files - more lenient -->
+    <suppress files=".*/test/.*" checks="MagicNumber,MethodLength,ParameterNumber,JavadocMethod,JavadocVariable,JavadocType"/>
+    
+    <!-- Suppress for DTOs and records (Lombok generated) -->
+    <suppress files=".*/api/.*\.java" checks="JavadocMethod,JavadocVariable,FinalClass,HideUtilityClassConstructor"/>
+    
+    <!-- Suppress for Spring configuration classes -->
+    <suppress files=".*/config/.*\.java" checks="JavadocType,JavadocMethod,FinalClass"/>
+    
+    <!-- Suppress for entity classes (Lombok) -->
+    <suppress files=".*/domain/.*\.java" checks="JavadocType,JavadocMethod,JavadocVariable,FinalClass,HideUtilityClassConstructor,VisibilityModifier"/>
+    
+    <!-- Suppress for repository interfaces -->
+    <suppress files=".*/repository/.*\.java" checks="JavadocType,JavadocMethod,FinalClass,HideUtilityClassConstructor"/>
+    
+    <!-- Suppress for event classes -->
+    <suppress files=".*/events/.*\.java" checks="JavadocType,JavadocMethod,JavadocVariable,FinalClass,HideUtilityClassConstructor"/>
+    
+    <!-- Suppress for controller classes (Spring MVC) -->
+    <suppress files=".*/Controller\.java" checks="JavadocMethod,MethodLength,ParameterNumber"/>
+    
+    <!-- Suppress for Application classes -->
+    <suppress files=".*Application\.java" checks="JavadocType,JavadocMethod,FinalClass,HideUtilityClassConstructor"/>
+    
+    <!-- Suppress for module-info.java -->
+    <suppress files="module-info\.java" checks=".*"/>
+    
+    <!-- Suppress LineLength for specific patterns -->
+    <suppress files=".*" checks="LineLength" lines=".*http://.*|.*https://.*|.*jdbc:.*"/>
+    
+    <!-- Suppress for Flyway migration files -->
+    <suppress files=".*/db/migration/.*" checks=".*"/>
+</suppressions>

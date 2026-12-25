@@ -1,0 +1,97 @@
+version: 2
+updates:
+  # Maven dependencies for legacy-app
+  - package-ecosystem: "maven"
+    directory: "/legacy-app"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "legacy-app"
+      - "maven"
+    commit-message:
+      prefix: "chore(legacy):"
+    groups:
+      spring-boot:
+        patterns:
+          - "org.springframework.boot:*"
+        update-types:
+          - "minor"
+          - "patch"
+      spring-modulith:
+        patterns:
+          - "org.springframework.modulith:*"
+        update-types:
+          - "minor"
+          - "patch"
+      test-containers:
+        patterns:
+          - "org.testcontainers:*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Maven dependencies for modern-app
+  - package-ecosystem: "maven"
+    directory: "/modern-app"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "modern-app"
+      - "maven"
+    commit-message:
+      prefix: "chore(modern):"
+    groups:
+      spring-boot:
+        patterns:
+          - "org.springframework.boot:*"
+        update-types:
+          - "minor"
+          - "patch"
+      spring-modulith:
+        patterns:
+          - "org.springframework.modulith:*"
+        update-types:
+          - "minor"
+          - "patch"
+      test-containers:
+        patterns:
+          - "org.testcontainers:*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "ci:"
+
+  # Docker
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "chore(docker):"

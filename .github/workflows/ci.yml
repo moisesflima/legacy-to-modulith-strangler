@@ -1,0 +1,230 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  MAVEN_OPTS: "-Xmx2g -XX:+UseContainerSupport"
+
+jobs:
+  build-and-test-legacy:
+    name: Legacy App - Build & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./legacy-app
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Build with Maven
+        run: mvn -B clean compile -DskipTests
+
+      - name: Run Unit Tests
+        run: mvn -B test
+
+      - name: Run Integration Tests
+        run: mvn -B verify -Pintegration-tests
+
+      - name: Upload Test Reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-test-reports
+          path: legacy-app/target/surefire-reports/
+
+      - name: Upload Coverage Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-coverage
+          path: legacy-app/target/site/jacoco/
+
+  build-and-test-modern:
+    name: Modern App - Build & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./modern-app
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Build with Maven
+        run: mvn -B clean compile -DskipTests
+
+      - name: Run Unit Tests
+        run: mvn -B test
+
+      - name: Run Integration Tests
+        run: mvn -B verify -Pintegration-tests
+
+      - name: Verify Module Structure (Spring Modulith)
+        run: mvn -B test -Dtest=ModuleStructureTest
+
+      - name: Run Migration Parity Tests
+        run: mvn -B test -Dtest=MigrationParityTest
+
+      - name: Upload Test Reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: modern-test-reports
+          path: modern-app/target/surefire-reports/
+
+      - name: Upload Coverage Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: modern-coverage
+          path: modern-app/target/site/jacoco/
+
+      - name: Upload Modulith Documentation
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: modulith-docs
+          path: modern-app/target/modulith-docs/
+
+  static-analysis:
+    name: Static Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Run SpotBugs (Legacy)
+        run: mvn -B spotbugs:check -pl legacy-app
+
+      - name: Run SpotBugs (Modern)
+        run: mvn -B spotbugs:check -pl modern-app
+
+      - name: Run Checkstyle (Legacy)
+        run: mvn -B checkstyle:check -pl legacy-app
+
+      - name: Run Checkstyle (Modern)
+        run: mvn -B checkstyle:check -pl modern-app
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: [build-and-test-legacy, build-and-test-modern]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Legacy App Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./legacy-app
+          push: false
+          tags: legacy-to-modulith-strangler/legacy-app:${{ github.sha }}
+          load: true
+
+      - name: Build Modern App Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./modern-app
+          push: false
+          tags: legacy-to-modulith-strangler/modern-app:${{ github.sha }}
+          load: true
+
+      - name: Test Docker Compose
+        run: |
+          docker-compose up -d
+          sleep 30
+          curl -f http://localhost:8080/migration/status
+          curl -f http://localhost:8080/api/products -H "X-Migration-Phase: 0"
+          curl -f http://localhost:8080/api/products -H "X-Migration-Phase: 1"
+          docker-compose down -v
+
+  dependency-check:
+    name: Dependency Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Run OWASP Dependency Check (Legacy)
+        run: mvn -B org.owasp:dependency-check-maven:check -pl legacy-app
+
+      - name: Run OWASP Dependency Check (Modern)
+        run: mvn -B org.owasp:dependency-check-maven:check -pl modern-app
+
+      - name: Upload Dependency Check Reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-check-reports
+          path: |
+            legacy-app/target/dependency-check-report.html
+            modern-app/target/dependency-check-report.html
+
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Generate Modern App Modulith Docs
+        run: mvn -B spring-modulith:document -pl modern-app
+
+      - name: Validate README files
+        run: |
+          # Check README files exist
+          test -f README.md
+          test -f README.pt-BR.md
+          test -f legacy-app/README.md
+          test -f modern-app/README.md
+          # Check for basic structure
+          grep -q "Strangler Fig" README.md
+          grep -q "Spring Modulith" README.md
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true

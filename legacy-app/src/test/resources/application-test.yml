@@ -1,0 +1,39 @@
+server:
+  port: 0
+
+spring:
+  application:
+    name: legacy-app-test
+  datasource:
+    url: jdbc:tc:postgresql:16:///legacy_db
+    username: test
+    password: test
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.example.legacy: DEBUG
+    org.testcontainers: INFO

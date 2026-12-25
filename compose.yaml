@@ -1,0 +1,111 @@
+version: '3.8'
+
+services:
+  # PostgreSQL for legacy app
+  postgres-legacy:
+    image: postgres:16-alpine
+    container_name: legacy-postgres
+    environment:
+      POSTGRES_DB: legacy_db
+      POSTGRES_USER: legacy_user
+      POSTGRES_PASSWORD: legacy_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - legacy_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U legacy_user -d legacy_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL for modern app
+  postgres-modern:
+    image: postgres:16-alpine
+    container_name: modern-postgres
+    environment:
+      POSTGRES_DB: modern_db
+      POSTGRES_USER: modern_user
+      POSTGRES_PASSWORD: modern_pass
+    ports:
+      - "5433:5432"
+    volumes:
+      - modern_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U modern_user -d modern_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Legacy application
+  legacy-app:
+    build:
+      context: ./legacy-app
+      dockerfile: Dockerfile
+    container_name: legacy-app
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-legacy:5432/legacy_db
+      SPRING_DATASOURCE_USERNAME: legacy_user
+      SPRING_DATASOURCE_PASSWORD: legacy_pass
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres-legacy:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Modern application (Spring Modulith)
+  modern-app:
+    build:
+      context: ./modern-app
+      dockerfile: Dockerfile
+    container_name: modern-app
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-modern:5432/modern_db
+      SPRING_DATASOURCE_USERNAME: modern_user
+      SPRING_DATASOURCE_PASSWORD: modern_pass
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres-modern:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Strangler Fig Proxy (nginx)
+  strangler-proxy:
+    image: nginx:alpine
+    container_name: strangler-proxy
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./strangler-proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      legacy-app:
+        condition: service_healthy
+      modern-app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/migration/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  legacy_postgres_data:
+  modern_postgres_data:
+
+networks:
+  default:
+    name: strangler-fig-network
